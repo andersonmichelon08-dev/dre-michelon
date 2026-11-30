@@ -5675,13 +5675,42 @@ if(!el)return;
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const localISO=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const plusDay=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(Date.UTC(y,m-1,d+1)).toISOString().slice(0,10)};
-function render(){
+let audioContext;
+let soundPlayed=false;
+let hasRelevantBills=false;
+function playDueSound(userGesture){
+  if(document.hidden || soundPlayed || !hasRelevantBills)return;
+  try{
+    const AudioContext=window.AudioContext||window.webkitAudioContext;
+    if(!AudioContext)return;
+    audioContext ??= new AudioContext();
+    if(audioContext.state!=='running'){
+      if(userGesture)audioContext.resume().then(()=>render()).catch(()=>{});
+      return;
+    }
+    const tone=audioContext.createOscillator();
+    const gain=audioContext.createGain();
+    const start=audioContext.currentTime;
+    tone.frequency.value=740;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(0.16,start+0.025);
+    gain.gain.linearRampToValueAtTime(0,start+0.25);
+    tone.connect(gain);
+    gain.connect(audioContext.destination);
+    tone.start(start);
+    tone.stop(start+0.25);
+    soundPlayed=true;
+  }catch{}
+}
+function render(userGesture=false){
 let db;try{db=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch{db={}}
 const items=Array.isArray(db.contasPagar)?db.contasPagar:[],fin=Array.isArray(db.finance)?db.finance:[];
 const now=localISO(),tomorrow=plusDay(now);
 const unpaid=items.filter(x=>x&&x.id&&x.venc&&Number(x.valor)>0&&!fin.some(f=>f.origemId==='contapagar:'+x.id));
 const relevant=unpaid.filter(x=>x.venc<=tomorrow).sort((a,b)=>a.venc.localeCompare(b.venc));
-el.replaceChildren();el.hidden=!relevant.length;
+hasRelevantBills=relevant.length>0;
+playDueSound(userGesture===true);
+el.replaceChildren();el.hidden=!hasRelevantBills;
 if(!relevant.length)return;
 const heading=document.createElement('strong');
 heading.textContent='🔔 Atenção às contas: '+relevant.length+' pagamento(s) precisam de atenção';
@@ -5701,8 +5730,12 @@ document.querySelectorAll('[data-page="financeiro"],[data-go="financeiro"]').for
 document.getElementById('payMes')?.addEventListener('change',render);
 document.getElementById('paySalvar')?.addEventListener('click',()=>setTimeout(render,0));
 document.getElementById('payRepetirMes')?.addEventListener('click',()=>setTimeout(render,0));
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)soundPlayed=false;
+  else render();
+});
 window.addEventListener('focus',render);
+document.addEventListener('click',event=>{if(event.isTrusted && !soundPlayed && hasRelevantBills)render(true)},true);
 setInterval(render,60000);
 render();
 })();
