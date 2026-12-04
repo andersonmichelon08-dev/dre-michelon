@@ -944,6 +944,7 @@ body:has(#dreManual[open]) {overflow:hidden}
       </li>
     </ol>
   </figure>
+  <p>O recibo de cotação e o documento de cobrança trazem um agradecimento pela cotação. O recibo emitido após o pagamento traz um agradecimento pela viagem. Em ambos os casos, a mensagem aparece em uma faixa dourada no próprio documento.</p>
   <p><strong>Reserva de 03/12/2026.</strong> Se ela aparecer como registro histórico preservado e mostrar apenas <strong>Registrar pagamento</strong>, esse botão pede a conta e a data do recebimento. Use-o somente depois de receber. Nessa linha, a forma de pagamento já consta como Pix no histórico, e o botão não abre o seletor de Pix, débito e crédito.</p>
 </details>
 <details><summary>6. Pacotes de viagens</summary><figure class="dre-manual-guide"><figcaption>Telas ilustradas · siga as setas</figcaption><ol class="dre-manual-scenes"><li class="dre-manual-scene"><div class="dre-manual-step"><b class="dre-manual-number">1</b>Abra os pacotes</div><div class="dre-manual-phone"><strong class="dre-manual-phone-title">Minhas viagens</strong><div class="dre-manual-controls"><span>+ Nova cotação</span><span class="dre-manual-target"><b class="dre-manual-arrow" aria-hidden="true">➜</b>Pacotes de viagens</span></div></div></li><li class="dre-manual-scene"><div class="dre-manual-step"><b class="dre-manual-number">2</b>Monte o orçamento</div><div class="dre-manual-phone"><strong class="dre-manual-phone-title">Detalhes do pacote</strong><div class="dre-manual-controls"><span>Cliente</span><span>Horários e agenda</span><span class="dre-manual-target"><b class="dre-manual-arrow" aria-hidden="true">➜</b>Gerar orçamento</span></div></div></li><li class="dre-manual-scene"><div class="dre-manual-step"><b class="dre-manual-number">3</b>Agende após o aceite</div><div class="dre-manual-phone"><strong class="dre-manual-phone-title">Pacotes de viagens</strong><div class="dre-manual-controls"><span>Salvar orçamento</span><span>Compartilhar PDF</span><span class="dre-manual-target"><b class="dre-manual-arrow" aria-hidden="true">➜</b>Confirmar e agendar</span></div></div></li></ol></figure><p class="dre-manual-path">Viagens → Pacotes de viagens</p><ol><li>Preencha cliente, embarques, destino e período. Escolha os dias da semana, indique datas sem atendimento e preencha os horários de levar e buscar, incluindo as janelas de ocupação.</li><li>Informe o valor fechado ou preencha os dados do cálculo interno. Toque em Gerar orçamento e revise as datas e o total. Use Salvar orçamento, Compartilhar PDF ou Baixar PDF conforme a necessidade.</li><li>Toque em Confirmar e agendar depois que o cliente aceitar. Consulte Orçamentos salvos e Pacotes confirmados para buscar o cadastro e confira as datas antes de agendar um novo período.</li></ol></details>
@@ -1576,7 +1577,7 @@ function pacoteWrite(data){
  stats();
  document.dispatchEvent(new Event('dre-contas-alteradas'));
 }
-function pacotePdf(title,lines,orcamento,documentoAvulso=false,condicao=null){
+function pacotePdf(title,lines,orcamento,documentoAvulso=false,condicao=null,agradecimento=null){
  const winAnsi=new TextDecoder('windows-1252').decode(Uint8Array.from({length:256},(_,i)=>i));
  const hex=text=>Array.from(text.normalize('NFC').replaceAll('→','›'),char=>{
   const index=winAnsi.indexOf(char);
@@ -1671,6 +1672,14 @@ function pacotePdf(title,lines,orcamento,documentoAvulso=false,condicao=null){
    rect(44,y-58,3,74,ouro);
    write(condicao.titulo,57,y,12,true,azul);
    condicao.linhas.forEach((linha,i)=>write(linha,57,y-21-i*19,12,true,azul));
+   y-=90;
+  }
+  if(agradecimento){
+   if(y<114)newPage();
+   rect(44,y-46,507,62,'0.97 0.94 0.90');
+   rect(44,y-46,3,62,ouro);
+   write(agradecimento[0],57,y-7,15,true,azul);
+   write(agradecimento[1],57,y-28,11,false,cinza);
   }
  }
  const objects=[
@@ -2321,7 +2330,9 @@ function configurarPixDocumento(select,input,defaultKey,onChange){
  };
 }
 const condicaoPagamentoViagem=['50% no embarque','50% ao final da viagem'];
-window.michelonPixDocumento={condicaoPagamentoViagem,padroes:pixDocumentoPadroes,texto:pixDocumentoTexto,configurar:configurarPixDocumento};
+const agradecimentoCotacao=['Obrigado por escolher cotar com a Michelon!', 'Estamos à disposição para organizar sua viagem.'];
+const agradecimentoPagamento=['Obrigado por viajar com a Michelon!', 'Foi um prazer atender você. Até a próxima viagem!'];
+window.michelonPixDocumento={agradecimentoCotacao,agradecimentoPagamento,condicaoPagamentoViagem,padroes:pixDocumentoPadroes,texto:pixDocumentoTexto,configurar:configurarPixDocumento};
 
 function appendTripPaymentActions(container,trip,linkedPayments){
  if(trip.recebimentoPendente){
@@ -2983,6 +2994,8 @@ document.addEventListener('dre-categorias-alteradas',()=>{
      .condicao-pagamento{margin:16px 0;padding:12px 16px;border-left:4px solid #c5a16a;border-radius:6px;background:#f8f2e7;color:#10283f}
      .condicao-pagamento p{margin:4px 0;font-weight:700}
      .condicao-pagamento[hidden]{display:none}
+     .agradecimento{margin:16px 0;padding:12px 16px;border-left:4px solid #c5a16a;background:#f8f2e7;color:#10283f}
+     .agradecimento p{margin:4px 0 0}
      .valor{font-size:24px;font-weight:bold}
      button{background:#09284d;color:#fff;border:0;border-radius:8px;padding:12px 18px;font:inherit;cursor:pointer;margin:4px 8px 4px 0}
      @media print{body{padding:0;background:#fff}main{border:0}header{color:#09284d;background:#fff}header p{color:#09284d}button,.pix-edit{display:none}}
@@ -3008,8 +3021,9 @@ document.addEventListener('dre-categorias-alteradas',()=>{
    const pixPadrao=pixDocumentoPadroes[1].key;
    const chavePix=pixDocumentoTexto('',pixPadrao);
    const mensagemPagamento=cotacao?'Para efetuar o pagamento, use a chave Pix abaixo.':
-     'Pagamento recebido. Obrigado pela preferência!';
+     'Pagamento recebido.';
    const linhas=[referencia,apresentacao,registro.desc,valor,situacao,mensagemPagamento];
+   const agradecimento=cotacao?agradecimentoCotacao:agradecimentoPagamento;
    add(details,'small',referencia);
    add(details,'p',apresentacao);
    add(details,'p',registro.desc,'descricao');
@@ -3024,6 +3038,9 @@ document.addEventListener('dre-categorias-alteradas',()=>{
    const destaque=add(details,'div','','condicao-pagamento');
    add(destaque,'strong',condicao.titulo);
    condicao.linhas.forEach(linha=>add(destaque,'p',linha));
+   const nota=add(details,'div','','agradecimento');
+   add(nota,'strong',agradecimento[0]);
+   add(nota,'p',agradecimento[1]);
    const incluirLabel=add(details,'label','','pix-edit');
    const incluirCondicao=doc.createElement('input');
    incluirCondicao.type='checkbox';
@@ -3047,7 +3064,7 @@ document.addEventListener('dre-categorias-alteradas',()=>{
    const gerarPdf=()=>pacotePdf(titulo,[
      ...(cotacao?[]:['CNPJ 34.811.990/0001-60']),
      ...linhas,pixPreview.textContent
-   ],null,true,incluirCondicao.checked?condicao:null);
+   ],null,true,incluirCondicao.checked?condicao:null,agradecimento);
    const mensagem=doc.createElement('p');
    mensagem.setAttribute('role','status');
    add(details,'button','Compartilhar PDF').onclick=async()=>{
@@ -4639,7 +4656,7 @@ function message(f){
   return ['*MICHELON VIAGENS EXECUTIVAS*','*DOCUMENTO DE COBRANÇA*',
    f.client?'Cliente: '+f.client:'',
    ...f.points.map((point,i)=>routeLabel(i,f.points.length)+': '+point),
-   '*Valor a pagar: '+money(f.total)+'*','Pagamento pendente',pixDocumento()].filter(Boolean).join('\n');
+   '*Valor a pagar: '+money(f.total)+'*','Pagamento pendente',pixDocumento(),...window.michelonPixDocumento.agradecimentoCotacao].filter(Boolean).join('\n');
  }
  if(f.urban)return ['*MICHELON VIAGENS EXECUTIVAS*','*'+title(f.type)+'*',
  f.type==='recibo'&&f.client?'Cliente: '+f.client:'',
@@ -4647,9 +4664,9 @@ function message(f){
  f.type==='recibo'?pagamentoReciboTexto(f):'',
  f.type==='recibo'?pixDocumento():'',
  mostrarCondicaoRecibo(f)?textoCondicao(f):'',
- f.type==='recibo'?'Obrigado pela preferência!':'',
+ f.type==='recibo'?window.michelonPixDocumento.agradecimentoPagamento.join(' '):'',
  f.type==='reserva'?f.tripDate.split('-').reverse().join('/')+' · '+f.tripTime:''].filter(Boolean).join('\n');
- return ['*MICHELON VIAGENS EXECUTIVAS*',f.type==='recibo'?'CNPJ: 34.811.990/0001-60':'',f.type==='recibo'&&f.client?'Cliente: '+f.client:'',`*${title(f.type)}*`,'','Embarque: '+f.points[0],...f.points.slice(1,-1).map((p,i)=>'Parada '+(i+1)+': '+p),'Destino: '+f.points.at(-1),'','Valor original: '+money(f.original),'Desconto concedido: − '+money(f.discount),'*'+(f.discount>0?'Total com desconto: ':'Valor total: ')+money(f.total)+'*',f.type==='reserva'?'Data da viagem: '+f.tripDate.split('-').reverse().join('/')+' · Horário: '+f.tripTime:'',f.type==='recibo'?pagamentoReciboTexto(f):'',f.type==='orcamento'?'Confirme a disponibilidade antes de fechar a viagem.':f.type==='reserva'?'Reserva confirmada.':'Obrigado pela preferência!',f.type==='recibo'?pixDocumento():'', (f.type==='orcamento'||mostrarCondicaoRecibo(f))?textoCondicao(f):'',f.type==='recibo'?'Precisa de nota fiscal? Solicite pelo nosso WhatsApp.':''].filter(Boolean).join('\n')}
+ return ['*MICHELON VIAGENS EXECUTIVAS*',f.type==='recibo'?'CNPJ: 34.811.990/0001-60':'',f.type==='recibo'&&f.client?'Cliente: '+f.client:'',`*${title(f.type)}*`,'','Embarque: '+f.points[0],...f.points.slice(1,-1).map((p,i)=>'Parada '+(i+1)+': '+p),'Destino: '+f.points.at(-1),'','Valor original: '+money(f.original),'Desconto concedido: − '+money(f.discount),'*'+(f.discount>0?'Total com desconto: ':'Valor total: ')+money(f.total)+'*',f.type==='reserva'?'Data da viagem: '+f.tripDate.split('-').reverse().join('/')+' · Horário: '+f.tripTime:'',f.type==='recibo'?pagamentoReciboTexto(f):'',f.type==='orcamento'?'Confirme a disponibilidade antes de fechar a viagem.':f.type==='reserva'?'Reserva confirmada.':window.michelonPixDocumento.agradecimentoPagamento.join(' '),f.type==='recibo'?pixDocumento():'', (f.type==='orcamento'||mostrarCondicaoRecibo(f))?textoCondicao(f):'',f.type==='recibo'?'Precisa de nota fiscal? Solicite pelo nosso WhatsApp.':''].filter(Boolean).join('\n')}
 function valid(){if(current&&!current.urban&&(Number($('docDesconto').value)<0||Number($('docDesconto').value)>current.total)){alert('O desconto deve ficar entre zero e o valor calculado.');return null}const f=fields();if(!f){alert('Selecione o trecho do cliente.');return null}if(f.type==='reserva'&&(!f.tripDate||!f.tripTime)){alert('Informe a data e o horário da reserva.');return null}if(f.type==='recibo'&&!current?.paymentConfirmed&&(!$('docPago').checked||!f.form||!f.date)){alert('Para emitir recibo, confirme o recebimento, a forma de pagamento e a data.');return null}return f}
 function routeLabel(index,length){
  return index===0?'EMBARQUE':index===length-1?'DESTINO':'PARADA '+index;
@@ -4696,7 +4713,12 @@ function paintReceipt(f){
   condicaoViagem.forEach((linha,i)=>t(linha,104,y+58+i*28,23,N,'Arial','bold'));
  }
  const rodapeY=boxY+(incluirCondicao?124:0);
- t('Obrigado por viajar com a Michelon.',80,rodapeY+267,29,N,'Georgia');t('Conforto, segurança e pontualidade em cada trajeto.',80,rodapeY+301,19,M);line(80,rodapeY+344,1000,rodapeY+344,'#DDDAD3');emblem(99,rodapeY+387,18,G);t('MICHELON  /  VIAGENS EXECUTIVAS',134,rodapeY+393,14,N,'Arial','bold');t('Precisa de nota fiscal? Solicite pelo nosso WhatsApp.',80,rodapeY+434,17,N);
+ const nota=charge?window.michelonPixDocumento.agradecimentoCotacao:window.michelonPixDocumento.agradecimentoPagamento;
+ x.fillStyle='#F8F2E7';x.fillRect(76,rodapeY+256,928,102);
+ x.fillStyle=G;x.fillRect(76,rodapeY+256,5,102);
+ t(nota[0],104,rodapeY+295,32,N,'Georgia','bold');
+ t(nota[1],104,rodapeY+331,22,N);
+ line(80,rodapeY+369,1000,rodapeY+369,'#DDDAD3');emblem(99,rodapeY+387,18,G);t('MICHELON  /  VIAGENS EXECUTIVAS',134,rodapeY+393,14,N,'Arial','bold');t('Precisa de nota fiscal? Solicite pelo nosso WhatsApp.',80,rodapeY+434,17,N);
  return canvas;
 }
 
