@@ -22,20 +22,25 @@ button{background:#102440;color:white;font-weight:bold}button:disabled{opacity:.
 <label>WhatsApp com DDD <input name="whatsapp" type="tel" autocomplete="tel-national" maxlength="22" required></label>
 <label>Serviço <select name="servico"><option value="viagem">Viagem entre cidades</option><option value="urbano">Trajeto dentro da cidade</option></select></label>
 <label>Origem com cidade <input name="origem" minlength="3" maxlength="250" required></label>
+<div>
+  <button id="usar-localizacao" type="button" aria-describedby="localizacao-ajuda">Usar minha localização atual</button>
+  <small id="localizacao-ajuda">Usa o OpenStreetMap para sugerir o endereço de embarque. Confira a rua e o número antes de enviar.</small>
+  <div id="localizacao-status" role="status"></div>
+</div>
 <label>Paradas, uma por linha <textarea name="paradas" rows="2" maxlength="1000"></textarea></label>
 <label>Destino com cidade <input name="destino" minlength="3" maxlength="250" required></label>
 <label>Data e hora da ida <input name="ida" type="datetime-local" required></label>
 <label>Data e hora do retorno, se houver <input name="retorno" type="datetime-local"></label>
 <label>Passageiros <input name="passageiros" type="number" min="1" max="4" value="1" required></label>
 <label>Observações <textarea name="observacoes" rows="2" maxlength="500"></textarea></label>
-<button>Enviar pedido</button>
+<button type="submit">Enviar pedido</button>
 </form>
 <p id="mensagem" role="status" tabindex="-1"></p>
 </main>
 <script>
 const form=document.getElementById('pedido');
 const status=document.getElementById('mensagem');
-const button=form.querySelector('button');
+const button=form.querySelector('button[type=submit]');
 let previous='',previousId;
 form.addEventListener('submit',async event=>{
  event.preventDefault();
@@ -115,5 +120,42 @@ for (const campo of ['origem', 'destino']) {
   entrada.addEventListener('input', atualizarSugestoes);
   atualizarSugestoes();
 }
+
+const gpsButton = document.getElementById('usar-localizacao');
+const gpsStatus = document.getElementById('localizacao-status');
+const origem = form.elements.namedItem('origem');
+
+gpsButton.addEventListener('click', async () => {
+  const origemAnterior = origem.value;
+  gpsButton.disabled = true;
+  gpsStatus.textContent = 'Buscando o endereço de embarque…';
+  try {
+    if (!navigator.geolocation) throw new Error('GPS indisponível');
+    const {coords} = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, {enableHighAccuracy:true, timeout:10000});
+    });
+    const parametros = new URLSearchParams({format:'jsonv2', lat:coords.latitude, lon:coords.longitude, 'accept-language':'pt-BR'});
+    const resposta = await fetch('https://nominatim.openstreetmap.org/reverse?' + parametros, {signal:AbortSignal.timeout(10000)});
+    if (!resposta.ok) throw new Error('Endereço indisponível');
+    const {address} = await resposta.json();
+    const rua = address?.road || address?.pedestrian || address?.residential;
+    const cidade = address?.city || address?.town || address?.village || address?.municipality;
+    if (!rua || !cidade) throw new Error('Endereço incompleto');
+    if (origem.value !== origemAnterior) {
+      gpsStatus.textContent = 'Mantivemos o endereço que você digitou.';
+      return;
+    }
+    const uf = address['ISO3166-2-lvl4']?.replace(/^BR-/, '') || address.state;
+    origem.value = [rua, address.house_number, cidade, uf].filter(Boolean).join(', ').slice(0, origem.maxLength);
+    origem.dispatchEvent(new Event('input', {bubbles:true}));
+    gpsStatus.textContent = address.house_number ? 'Confira o endereço e o número antes de enviar.' : 'Rua encontrada. Complete o número ou informe S/N no campo de origem.';
+  } catch (erro) {
+    gpsStatus.textContent = erro.code === 1
+      ? 'Localização não autorizada. Digite o endereço de embarque.'
+      : 'Não foi possível localizar o endereço. Digite a rua, o número e a cidade.';
+  } finally {
+    gpsButton.disabled = false;
+  }
+});
 </script>
 </html>
