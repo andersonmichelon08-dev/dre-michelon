@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solicitar cotação | Michelon Viagens Executivas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#102440;font:16px system-ui,sans-serif}
+main{max-width:620px;margin:24px auto;padding:24px;background:white;border-top:5px solid #b38b3e;border-radius:12px}
+form,label{display:grid;gap:7px}form{gap:14px}input,select,textarea,button{width:100%;font:inherit;padding:10px;border:1px solid #a2afbe;border-radius:8px}
+button{background:#102440;color:white;font-weight:bold}button:disabled{opacity:.65}p{line-height:1.45}
+@media(max-width:660px){main{margin:12px}}
+</style>
+<main>
+<p>Michelon Viagens Executivas · Limeira, SP</p>
+<h1>Solicitar cotação</h1>
+<p>Após receber o pedido, a Michelon confere o percurso e responde pelo WhatsApp.</p>
+<form id="pedido">
+<label>Nome <input name="nome" autocomplete="name" minlength="2" maxlength="100" required></label>
+<label>WhatsApp com DDD <input name="whatsapp" type="tel" autocomplete="tel-national" maxlength="22" required></label>
+<label>Serviço <select name="servico"><option value="viagem">Viagem entre cidades</option><option value="urbano">Trajeto dentro da cidade</option></select></label>
+<label>Origem com cidade <input name="origem" minlength="3" maxlength="250" required></label>
+<label>Paradas, uma por linha <textarea name="paradas" rows="2" maxlength="1000"></textarea></label>
+<label>Destino com cidade <input name="destino" minlength="3" maxlength="250" required></label>
+<label>Data e hora da ida <input name="ida" type="datetime-local" required></label>
+<label>Data e hora do retorno, se houver <input name="retorno" type="datetime-local"></label>
+<label>Passageiros <input name="passageiros" type="number" min="1" max="4" value="1" required></label>
+<label>Observações <textarea name="observacoes" rows="2" maxlength="500"></textarea></label>
+<button>Enviar pedido</button>
+</form>
+<p id="mensagem" role="status" tabindex="-1"></p>
+</main>
+<script>
+const form=document.getElementById('pedido');
+const status=document.getElementById('mensagem');
+const button=form.querySelector('button');
+let previous='',previousId;
+form.addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(button.disabled)return;
+ const data=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
+ const phone=data.whatsapp.replace(/\D/g,'');
+ data.whatsapp=phone.length<=11?'55'+phone:phone;
+ data.retorno=data.retorno||null;
+ data.passageiros=Number(data.passageiros);
+ if(!/^55[1-9][0-9]{9,10}$/.test(data.whatsapp)){
+   status.textContent='Confira o WhatsApp com DDD.';status.focus();return;
+ }
+ if(data.retorno&&data.retorno<=data.ida){
+   status.textContent='O retorno precisa ser posterior à ida.';status.focus();return;
+ }
+ const signature=JSON.stringify(data);
+ if(signature!==previous){previous=signature;previousId=crypto.randomUUID();}
+ button.disabled=true;
+ status.textContent='Enviando pedido…';
+ try{
+   const response=await fetch('https://tabdtuujeuwplckpzjvm.supabase.co/rest/v1/michelon_cotacoes_recebidas',{
+     method:'POST',headers:{apikey:'sb_publishable_1MhIIpF8npEuPrVFagdi-g_cWvBeTnR','Content-Type':'application/json',Prefer:'return=minimal'},
+     body:JSON.stringify({...data,id:previousId}),signal:AbortSignal.timeout(15000)
+   });
+   if(!response.ok){
+     const error=await response.json().catch(()=>({}));
+     if(error.code!=='23505')throw Error('Falha no envio');
+   }
+   form.hidden=true;form.style.display='none';
+   status.textContent='Pedido recebido. A Michelon vai responder pelo WhatsApp.';
+ }catch{
+   status.textContent='O envio não foi confirmado. Confira a data da viagem e tente novamente.';
+ }finally{button.disabled=false;status.focus();}
+});
+</script>
+</html>
