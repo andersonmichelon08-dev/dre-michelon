@@ -12,6 +12,8 @@ button{background:#102440;color:white;font-weight:bold}button:disabled{opacity:.
 .local-suggestions { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px }
 .local-suggestions:empty { display:none }
 .local-suggestions button { width:auto; min-height:44px; background:#e8f1fa; color:#102440 }
+#voltar-apos-envio { display:inline-block; padding:12px 18px; border-radius:8px; background:#102440; color:white; font-weight:bold; text-decoration:none }
+#voltar-apos-envio[hidden] { display:none }
 </style>
 <main>
 <p>Michelon Viagens Executivas · Limeira, SP</p>
@@ -36,10 +38,18 @@ button{background:#102440;color:white;font-weight:bold}button:disabled{opacity:.
 <button type="submit">Enviar pedido</button>
 </form>
 <p id="mensagem" role="status" tabindex="-1"></p>
+<a id="voltar-apos-envio" href="../cartao-michelon/" hidden>Voltar</a>
 </main>
 <script>
 const form=document.getElementById('pedido');
 const status=document.getElementById('mensagem');
+const voltar = document.getElementById('voltar-apos-envio');
+if (document.referrer) {
+  const paginaAnterior = new URL(document.referrer);
+  if (paginaAnterior.origin === location.origin && ['/dre-michelon/', '/dre-michelon/index.html'].includes(paginaAnterior.pathname)) {
+    voltar.href = './';
+  }
+}
 const button=form.querySelector('button[type=submit]');
 let previous='',previousId;
 form.addEventListener('submit',async event=>{
@@ -71,6 +81,7 @@ form.addEventListener('submit',async event=>{
    }
    form.hidden=true;form.style.display='none';
    status.textContent='Pedido recebido. A Michelon vai responder pelo WhatsApp.';
+    voltar.hidden = false;
  }catch{
    status.textContent='O envio não foi confirmado. Confira a data da viagem e tente novamente.';
  }finally{button.disabled=false;status.focus();}
