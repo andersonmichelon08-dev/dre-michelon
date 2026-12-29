@@ -9,6 +9,9 @@ main{max-width:620px;margin:24px auto;padding:24px;background:white;border-top:5
 form,label{display:grid;gap:7px}form{gap:14px}input,select,textarea,button{width:100%;font:inherit;padding:10px;border:1px solid #a2afbe;border-radius:8px}
 button{background:#102440;color:white;font-weight:bold}button:disabled{opacity:.65}p{line-height:1.45}
 @media(max-width:660px){main{margin:12px}}
+.local-suggestions { display:flex; flex-wrap:wrap; gap:6px; margin-top:7px }
+.local-suggestions:empty { display:none }
+.local-suggestions button { width:auto; min-height:44px; background:#e8f1fa; color:#102440 }
 </style>
 <main>
 <p>Michelon Viagens Executivas · Limeira, SP</p>
@@ -67,5 +70,50 @@ form.addEventListener('submit',async event=>{
    status.textContent='O envio não foi confirmado. Confira a data da viagem e tente novamente.';
  }finally{button.disabled=false;status.focus();}
 });
+
+const locais = [
+  ['Limeira', 'Limeira, SP'],
+  ['Campinas', 'Campinas, SP'],
+  ['Piracicaba', 'Piracicaba, SP'],
+  ['Rio Claro', 'Rio Claro, SP'],
+  ['Araras', 'Araras, SP'],
+  ['Iracemápolis', 'Iracemápolis, SP'],
+  ['Cordeirópolis', 'Cordeirópolis, SP'],
+  ['Guarulhos (GRU)', 'Aeroporto Internacional de Guarulhos (GRU), Guarulhos, SP'],
+  ['Congonhas (CGH)', 'Aeroporto de Congonhas (CGH), São Paulo, SP'],
+  ['Viracopos (VCP)', 'Aeroporto Internacional de Viracopos (VCP), Campinas, SP']
+];
+const normalizarLocal = texto => texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+for (const campo of ['origem', 'destino']) {
+  const entrada = form.elements.namedItem(campo);
+  const sugestoes = document.createElement('div');
+  sugestoes.className = 'local-suggestions';
+  sugestoes.setAttribute('role', 'group');
+  sugestoes.setAttribute('aria-label', campo === 'origem' ? 'Sugestões de origem' : 'Sugestões de destino');
+  entrada.closest('label').after(sugestoes);
+
+  function atualizarSugestoes() {
+    const consulta = normalizarLocal(entrada.value);
+    sugestoes.replaceChildren();
+    const candidatos = consulta.length >= 2
+      ? locais.filter(([, endereco]) => normalizarLocal(endereco).includes(consulta) && normalizarLocal(endereco) !== consulta)
+      : consulta ? [] : locais.filter(([nome]) => campo === 'destino' ? ['Campinas', 'Piracicaba', 'Guarulhos (GRU)', 'Congonhas (CGH)', 'Viracopos (VCP)'].includes(nome) : nome === 'Limeira');
+    for (const [nome, endereco] of candidatos) {
+      const escolha = document.createElement('button');
+      escolha.type = 'button';
+      escolha.textContent = nome;
+      escolha.addEventListener('click', () => {
+        entrada.value = endereco;
+        entrada.focus();
+        atualizarSugestoes();
+      });
+      sugestoes.append(escolha);
+    }
+  }
+
+  entrada.addEventListener('input', atualizarSugestoes);
+  atualizarSugestoes();
+}
 </script>
 </html>
