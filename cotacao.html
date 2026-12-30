@@ -7,7 +7,7 @@
 *{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#102440;font:16px system-ui,sans-serif}
 main{max-width:620px;margin:24px auto;padding:24px;background:#fff;border-top:5px solid #b38b3e;border-radius:12px;box-shadow:0 4px 18px #10244012}
 form,label{display:grid;gap:7px}form{gap:14px}input,select,textarea,button{width:100%;font:inherit;padding:11px;border:1px solid #a2afbe;border-radius:8px}input:focus,select:focus,textarea:focus{outline:2px solid #b38b3e;outline-offset:1px}
-button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disabled{opacity:.65;cursor:wait}.subtle{background:#eef2f6;color:#102440;border:1px solid #c8d1dc}.route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.route-grid button{padding:10px 6px;font-size:14px}.route-section{display:grid;gap:9px;padding:13px;background:#f7f8fa;border:1px solid #e1e6ec;border-radius:10px}.route-section p,.hint{margin:0;color:#526176;font-size:13px;line-height:1.4}.field-wrap{position:relative}.suggestions{position:absolute;z-index:5;top:100%;left:0;right:0;background:white;border:1px solid #a2afbe;border-radius:8px;box-shadow:0 5px 15px #10244020;max-height:230px;overflow:auto}.suggestions:empty{display:none}.suggestions button{display:block;text-align:left;background:white;color:#102440;border:0;border-radius:0;border-bottom:1px solid #edf0f3;font-weight:400;font-size:14px;padding:10px}.suggestions button:last-child{border-bottom:0}.gps-row{display:flex;gap:8px}.gps-row button{width:auto;flex:1;font-size:14px}.field-title{font-weight:600}@media(max-width:660px){main{margin:12px;padding:18px}.gps-row{flex-direction:column}.gps-row button{width:100%}}
+button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disabled{opacity:.65;cursor:wait}.subtle{background:#0757c9;color:#fff;border:1px solid #0757c9;font-weight:700}.route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.route-grid button{padding:10px 6px;font-size:14px}.route-section{display:grid;gap:9px;padding:13px;background:#f7f8fa;border:1px solid #e1e6ec;border-radius:10px}.route-section p,.hint{margin:0;color:#526176;font-size:13px;line-height:1.4}.field-wrap{position:relative}.suggestions{position:absolute;z-index:5;top:100%;left:0;right:0;background:white;border:1px solid #a2afbe;border-radius:8px;box-shadow:0 5px 15px #10244020;max-height:230px;overflow:auto}.suggestions:empty{display:none}.suggestions button{display:block;text-align:left;background:white;color:#102440;border:0;border-radius:0;border-bottom:1px solid #edf0f3;font-weight:400;font-size:14px;padding:10px}.suggestions button:last-child{border-bottom:0}.gps-row{display:flex;gap:8px}.gps-row button{width:auto;flex:1;font-size:14px}.field-title{font-weight:600}@media(max-width:660px){main{margin:12px;padding:18px}.gps-row{flex-direction:column}.gps-row button{width:100%}}
 </style>
 <main>
 <p>Michelon Viagens Executivas · Limeira, SP</p>
@@ -29,12 +29,10 @@ button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disab
  </div>
  <label>Mais rotas <select id="maisRotas"><option value="">Selecione outra rota (opcional)</option><option value="Cordeirópolis">Cordeirópolis</option><option value="Rio Claro">Rio Claro</option><option value="São Carlos">São Carlos</option><option value="Araras">Araras</option></select></label>
 </section>
-<label>Origem com cidade
- <div class="field-wrap"><input name="origem" id="origem" autocomplete="off" placeholder="Digite o endereço ou use sua localização" minlength="3" maxlength="250" required><div class="suggestions" id="sug-origem" role="listbox"></div></div>
- <div class="gps-row"><button type="button" class="subtle" id="usarGps">Usar minha localização atual</button></div>
-</label>
+<div class="field-wrap"><input name="origem" id="origem" aria-label="Origem" autocomplete="off" placeholder="Origem — digite o endereço" minlength="3" maxlength="250" required><div class="suggestions" id="sug-origem" role="listbox"></div></div>
+<div class="gps-row"><button type="button" class="subtle" id="usarGps">Usar minha localização atual</button></div>
 <label>Paradas, uma por linha <textarea name="paradas" rows="2" maxlength="1000" placeholder="Opcional"></textarea></label>
-<label>Destino com cidade
+<label>Destino
  <div class="field-wrap"><input name="destino" id="destino" autocomplete="off" placeholder="Digite qualquer endereço ou cidade" minlength="3" maxlength="250" required><div class="suggestions" id="sug-destino" role="listbox"></div></div>
  <span class="hint">Pode digitar qualquer destino. Enquanto você escreve, aparecem sugestões para escolher a referência correta.</span>
 </label>
@@ -44,12 +42,14 @@ button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disab
 <label>Observações <textarea name="observacoes" rows="2" maxlength="500"></textarea></label>
 <button id="enviar">Enviar pedido</button>
 </form>
-<p id="mensagem" role="status" tabindex="-1"></p>
+<p id="mensagem" role="status" aria-live="polite" tabindex="-1"></p>
 </main>
 <script>
 const form=document.getElementById('pedido');
 const status=document.getElementById('mensagem');
 const button=document.getElementById('enviar');
+const originInput=document.getElementById('origem');
+const gpsButton=document.getElementById('usarGps');
 const routes={
  Campinas:'Campinas, SP',Piracicaba:'Piracicaba, SP',
  Guarulhos:'Aeroporto Internacional de Guarulhos (GRU), Guarulhos, SP',
@@ -57,7 +57,7 @@ const routes={
  Viracopos:'Aeroporto Internacional de Viracopos (VCP), Campinas, SP',
  Cordeirópolis:'Cordeirópolis, SP','Rio Claro':'Rio Claro, SP','São Carlos':'São Carlos, SP',Araras:'Araras, SP'
 };
-function applyRoute(name){form.elements.origem.value='Limeira, SP';form.elements.destino.value=routes[name];document.querySelectorAll('.suggestions').forEach(el=>el.replaceChildren());document.getElementById('maisRotas').value='';}
+function applyRoute(name){originInput.value='Limeira, SP';form.elements.destino.value=routes[name];document.querySelectorAll('.suggestions').forEach(el=>el.replaceChildren());document.getElementById('maisRotas').value='';}
 document.querySelectorAll('[data-route]').forEach(btn=>btn.addEventListener('click',()=>applyRoute(btn.dataset.route)));
 document.getElementById('maisRotas').addEventListener('change',e=>{if(e.target.value)applyRoute(e.target.value)});
 function setupAutocomplete(inputId,listId){
@@ -69,10 +69,30 @@ function setupAutocomplete(inputId,listId){
  document.addEventListener('click',e=>{if(!list.contains(e.target)&&e.target!==input)list.replaceChildren()});
 }
 setupAutocomplete('origem','sug-origem');setupAutocomplete('destino','sug-destino');
-document.getElementById('usarGps').addEventListener('click',()=>{
- if(!navigator.geolocation){status.textContent='Este navegador não oferece acesso à localização.';return}
- status.textContent='Buscando sua localização…';
- navigator.geolocation.getCurrentPosition(async pos=>{try{const {latitude,longitude}=pos.coords;const r=await fetch('https://photon.komoot.io/reverse?lat='+latitude+'&lon='+longitude+'&lang=pt');if(!r.ok)throw Error();const d=await r.json();const p=d.features?.[0]?.properties||{};const label=[p.name,p.street,p.housenumber,p.district,p.city||p.locality,p.state].filter(Boolean).join(', ');form.elements.origem.value=label||latitude.toFixed(5)+', '+longitude.toFixed(5);status.textContent='Origem preenchida pela sua localização.'}catch{status.textContent='Não foi possível converter a localização em endereço. Você pode digitar a origem.'}},()=>{status.textContent='Não foi possível acessar a localização. Confira a permissão do navegador.'},{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+function formatAddress(properties){
+ const p=properties||{};
+ return [p.name,p.street,p.housenumber,p.district,p.city||p.locality||p.county,p.state].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+}
+gpsButton.addEventListener('click',()=>{
+ if(!navigator.geolocation){status.textContent='Este navegador não oferece acesso à localização.';return;}
+ gpsButton.disabled=true;status.textContent='Buscando sua localização…';
+ navigator.geolocation.getCurrentPosition(async pos=>{
+  const {latitude,longitude}=pos.coords;
+  const coordinates=latitude.toFixed(5)+', '+longitude.toFixed(5);
+  // Preenche primeiro as coordenadas: assim o GPS não falha mesmo se o serviço de endereço estiver indisponível.
+  originInput.value=coordinates;
+  try{
+   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),7000);
+   const url='https://photon.komoot.io/reverse?lat='+encodeURIComponent(latitude)+'&lon='+encodeURIComponent(longitude)+'&lang=pt';
+   const r=await fetch(url,{signal:controller.signal});clearTimeout(timeout);
+   if(!r.ok)throw Error('Reverse geocoding indisponível');
+   const d=await r.json();const label=formatAddress(d.features?.[0]?.properties);
+   if(label)originInput.value=label;
+   status.textContent=label?'Origem preenchida pela sua localização.':'Localização obtida. O endereço não foi identificado; as coordenadas foram preenchidas.';
+  }catch{
+   status.textContent='Localização obtida. Não foi possível converter em endereço; as coordenadas foram preenchidas e você pode ajustar a origem.';
+  }finally{gpsButton.disabled=false;}
+ },()=>{status.textContent='Não foi possível acessar a localização. Confira a permissão do navegador.';gpsButton.disabled=false;},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 });
 let previous='',previousId;
 form.addEventListener('submit',async event=>{
