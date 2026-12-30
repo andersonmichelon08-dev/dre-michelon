@@ -3,14 +3,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Solicitar cotação | Michelon Viagens Executivas</title>
+<meta name="description" content="Solicite uma cotação de viagem com a Michelon Viagens Executivas, de Limeira, SP.">
+<meta name="theme-color" content="#102440">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#102440;font:16px system-ui,sans-serif}
 main{max-width:620px;margin:24px auto;padding:24px;background:#fff;border-top:5px solid #b38b3e;border-radius:12px;box-shadow:0 4px 18px #10244012}
 form,label{display:grid;gap:7px}form{gap:14px}input,select,textarea,button{width:100%;font:inherit;padding:11px;border:1px solid #a2afbe;border-radius:8px}input:focus,select:focus,textarea:focus{outline:2px solid #b38b3e;outline-offset:1px}
 button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disabled{opacity:.65;cursor:wait}.subtle{background:#0757c9;color:#fff;border:1px solid #0757c9;font-weight:700}.route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.route-grid button{padding:10px 6px;font-size:14px}.route-section{display:grid;gap:9px;padding:13px;background:#f7f8fa;border:1px solid #e1e6ec;border-radius:10px}.route-section p,.hint{margin:0;color:#526176;font-size:13px;line-height:1.4}.field-wrap{position:relative}.suggestions{position:absolute;z-index:5;top:100%;left:0;right:0;background:white;border:1px solid #a2afbe;border-radius:8px;box-shadow:0 5px 15px #10244020;max-height:230px;overflow:auto}.suggestions:empty{display:none}.suggestions button{display:block;text-align:left;background:white;color:#102440;border:0;border-radius:0;border-bottom:1px solid #edf0f3;font-weight:400;font-size:14px;padding:10px}.suggestions button:last-child{border-bottom:0}.gps-row{display:flex;gap:8px}.gps-row button{width:auto;flex:1;font-size:14px}.field-title{font-weight:600}@media(max-width:660px){main{margin:12px;padding:18px}.gps-row{flex-direction:column}.gps-row button{width:100%}}
+
+.brand{display:flex;align-items:center;gap:9px;font-weight:700;color:#102440;margin:0}
+.brand-mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#19c2a6;color:#063b32;font-weight:900}
+h1{margin:10px 0 6px;font-size:28px;line-height:1.15}
+main>p{color:#526176;line-height:1.45}
+#usarGps{min-height:48px;border-radius:10px}
+#enviar{min-height:52px;font-size:17px;border-radius:10px}
+#mensagem{margin:16px 0 0;padding:0;border-radius:10px;line-height:1.45}
+#mensagem:not(:empty){padding:12px 14px;background:#eef4ff;border:1px solid #c9dcff;color:#123d79}
+#mensagem.ok{background:#e7f8f1;border-color:#a9e5cd;color:#075e43}
+#mensagem.erro{background:#fff1f0;border-color:#ffc9c4;color:#8c2b23}
+.privacy{font-size:12.5px;color:#718096;margin-top:14px}
+input,select,textarea{min-height:47px;background:#fff}
+label{font-weight:600}
+label input,label select,label textarea{font-weight:400}
 </style>
 <main>
-<p>Michelon Viagens Executivas · Limeira, SP</p>
+<p class="brand"><span class="brand-mark" aria-hidden="true">M</span> Michelon Viagens Executivas · Limeira, SP</p>
 <h1>Solicitar cotação</h1>
 <p>Após receber o pedido, a Michelon confere o percurso e responde pelo WhatsApp.</p>
 <form id="pedido">
@@ -29,8 +46,9 @@ button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disab
  </div>
  <label>Mais rotas <select id="maisRotas"><option value="">Selecione outra rota (opcional)</option><option value="Cordeirópolis">Cordeirópolis</option><option value="Rio Claro">Rio Claro</option><option value="São Carlos">São Carlos</option><option value="Araras">Araras</option></select></label>
 </section>
+<label class="field-title" for="origem">Origem</label>
 <div class="field-wrap"><input name="origem" id="origem" aria-label="Origem" autocomplete="off" placeholder="Origem — digite o endereço" minlength="3" maxlength="250" required><div class="suggestions" id="sug-origem" role="listbox"></div></div>
-<div class="gps-row"><button type="button" class="subtle" id="usarGps">Usar minha localização atual</button></div>
+<div class="gps-row"><button type="button" class="subtle" id="usarGps">📍 Usar minha localização atual</button></div>
 <label>Paradas, uma por linha <textarea name="paradas" rows="2" maxlength="1000" placeholder="Opcional"></textarea></label>
 <label>Destino
  <div class="field-wrap"><input name="destino" id="destino" autocomplete="off" placeholder="Digite qualquer endereço ou cidade" minlength="3" maxlength="250" required><div class="suggestions" id="sug-destino" role="listbox"></div></div>
@@ -43,6 +61,7 @@ button{background:#102440;color:#fff;font-weight:650;cursor:pointer}button:disab
 <button id="enviar">Enviar pedido</button>
 </form>
 <p id="mensagem" role="status" aria-live="polite" tabindex="-1"></p>
+<p class="privacy">Sua localização é usada só para preencher o campo de origem. Você pode conferir e ajustar o endereço antes de enviar.</p>
 </main>
 <script>
 const form=document.getElementById('pedido');
@@ -63,50 +82,91 @@ document.getElementById('maisRotas').addEventListener('change',e=>{if(e.target.v
 function setupAutocomplete(inputId,listId){
  const input=document.getElementById(inputId),list=document.getElementById(listId);let timer;
  input.addEventListener('input',()=>{clearTimeout(timer);list.replaceChildren();const q=input.value.trim();if(q.length<3)return;timer=setTimeout(async()=>{
-  try{const url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=-22.5645&lon=-47.4017&limit=6&lang=pt';const r=await fetch(url);if(!r.ok)return;const data=await r.json();list.replaceChildren();(data.features||[]).forEach(item=>{const p=item.properties||{},parts=[p.name,p.street,p.housenumber,p.district,p.city||p.locality,p.state,p.country].filter(Boolean);const label=[...new Set(parts)].join(', ');if(!label)return;const opt=document.createElement('button');opt.type='button';opt.textContent=label;opt.setAttribute('role','option');opt.addEventListener('click',()=>{input.value=label;list.replaceChildren();input.focus()});list.append(opt)});
+  try{const url='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat=-22.5645&lon=-47.4017&limit=6';const r=await fetch(url);if(!r.ok)return;const data=await r.json();list.replaceChildren();(data.features||[]).forEach(item=>{const p=item.properties||{},parts=[p.name,p.street,p.housenumber,p.district,p.city||p.locality,p.state,p.country].filter(Boolean);const label=[...new Set(parts)].join(', ');if(!label)return;const opt=document.createElement('button');opt.type='button';opt.textContent=label;opt.setAttribute('role','option');opt.addEventListener('click',()=>{input.value=label;list.replaceChildren();input.focus()});list.append(opt)});
   }catch{list.replaceChildren()}
  },300)});
  document.addEventListener('click',e=>{if(!list.contains(e.target)&&e.target!==input)list.replaceChildren()});
 }
 setupAutocomplete('origem','sug-origem');setupAutocomplete('destino','sug-destino');
-function formatAddress(properties){
- const p=properties||{};
- return [p.name,p.street,p.housenumber,p.district,p.city||p.locality||p.county,p.state].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ');
+function setStatus(text, kind){
+ status.textContent=text;
+ status.className=kind||'';
+}
+function formatPhoton(p){
+ p=p||{};
+ const street=[p.street,p.housenumber].filter(Boolean).join(', ');
+ const parts=[street||p.name,p.district||p.locality,p.city||p.county,p.state].filter(Boolean);
+ return [...new Set(parts)].join(', ');
+}
+function formatNominatim(a){
+ a=a||{};
+ const street=[a.road,a.house_number].filter(Boolean).join(', ');
+ const city=a.city||a.town||a.village||a.municipality;
+ const parts=[street,a.suburb||a.neighbourhood||a.quarter,city,a.state].filter(Boolean);
+ return [...new Set(parts)].join(', ');
+}
+async function reverseGeocode(latitude,longitude){
+ // 1) Photon (sem lang: o serviço rejeita lang=pt e devolve erro)
+ try{
+  const url='https://photon.komoot.io/reverse?lat='+encodeURIComponent(latitude)+'&lon='+encodeURIComponent(longitude);
+  const r=await fetch(url,{signal:AbortSignal.timeout?AbortSignal.timeout(7000):undefined});
+  if(r.ok){
+   const d=await r.json();
+   const label=formatPhoton(d.features?.[0]?.properties);
+   if(label)return label;
+  }
+ }catch(e){/* tenta o próximo serviço */}
+ // 2) Nominatim/OpenStreetMap em português
+ const url2='https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+encodeURIComponent(latitude)+'&lon='+encodeURIComponent(longitude)+'&zoom=18&addressdetails=1&accept-language=pt-BR';
+ const r2=await fetch(url2,{signal:AbortSignal.timeout?AbortSignal.timeout(7000):undefined});
+ if(!r2.ok)throw Error('Reverse geocoding indisponível');
+ const d2=await r2.json();
+ return formatNominatim(d2.address)||d2.display_name||'';
 }
 gpsButton.addEventListener('click',()=>{
- if(!navigator.geolocation){status.textContent='Este navegador não oferece acesso à localização.';return;}
- gpsButton.disabled=true;status.textContent='Buscando sua localização…';
+ if(!navigator.geolocation){setStatus('Este navegador não oferece acesso à localização. Digite o endereço de origem.','erro');return;}
+ const original=gpsButton.textContent;
+ gpsButton.disabled=true;gpsButton.textContent='📍 Buscando sua localização…';
+ setStatus('Buscando sua localização…');
  navigator.geolocation.getCurrentPosition(async pos=>{
   const {latitude,longitude}=pos.coords;
-  const coordinates=latitude.toFixed(5)+', '+longitude.toFixed(5);
-  // Preenche primeiro as coordenadas: assim o GPS não falha mesmo se o serviço de endereço estiver indisponível.
-  originInput.value=coordinates;
+  setStatus('Localização encontrada. Buscando o endereço…');
   try{
-   const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),7000);
-   const url='https://photon.komoot.io/reverse?lat='+encodeURIComponent(latitude)+'&lon='+encodeURIComponent(longitude)+'&lang=pt';
-   const r=await fetch(url,{signal:controller.signal});clearTimeout(timeout);
-   if(!r.ok)throw Error('Reverse geocoding indisponível');
-   const d=await r.json();const label=formatAddress(d.features?.[0]?.properties);
-   if(label)originInput.value=label;
-   status.textContent=label?'Origem preenchida pela sua localização.':'Localização obtida. O endereço não foi identificado; as coordenadas foram preenchidas.';
-  }catch{
-   status.textContent='Localização obtida. Não foi possível converter em endereço; as coordenadas foram preenchidas e você pode ajustar a origem.';
-  }finally{gpsButton.disabled=false;}
- },()=>{status.textContent='Não foi possível acessar a localização. Confira a permissão do navegador.';gpsButton.disabled=false;},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+   const label=await reverseGeocode(latitude,longitude);
+   if(label){
+    originInput.value=label;
+    setStatus('Origem preenchida com seu endereço atual. Confira se está certinho antes de enviar.','ok');
+   }else{
+    originInput.value=latitude.toFixed(5)+', '+longitude.toFixed(5);
+    setStatus('Localização obtida, mas o endereço não foi identificado. Preenchi as coordenadas — você pode trocar pelo endereço.','erro');
+   }
+  }catch(e){
+   originInput.value=latitude.toFixed(5)+', '+longitude.toFixed(5);
+   setStatus('Localização obtida, mas não foi possível converter em endereço agora. Preenchi as coordenadas — você pode trocar pelo endereço.','erro');
+  }finally{gpsButton.disabled=false;gpsButton.textContent=original;}
+ },err=>{
+  const messages={
+   1:'A permissão de localização foi negada. Autorize nas configurações do navegador ou digite o endereço de origem.',
+   2:'Não foi possível obter sua localização agora. Confira se o GPS está ligado ou digite o endereço de origem.',
+   3:'A busca pela localização demorou demais. Tente de novo ou digite o endereço de origem.'
+  };
+  setStatus(messages[err.code]||'Não foi possível acessar a localização. Digite o endereço de origem.','erro');
+  gpsButton.disabled=false;gpsButton.textContent=original;
+ },{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 });
 let previous='',previousId;
 form.addEventListener('submit',async event=>{
  event.preventDefault();if(button.disabled)return;
  const data=Object.fromEntries([...new FormData(form)].map(([key,value])=>[key,value.trim()]));
  const phone=data.whatsapp.replace(/\D/g,'');data.whatsapp=phone.length<=11?'55'+phone:phone;data.retorno=data.retorno||null;data.passageiros=Number(data.passageiros);
- if(!/^55[1-9][0-9]{9,10}$/.test(data.whatsapp)){status.textContent='Confira o WhatsApp com DDD.';status.focus();return}
- if(data.retorno&&data.retorno<=data.ida){status.textContent='O retorno precisa ser posterior à ida.';status.focus();return}
+ if(!/^55[1-9][0-9]{9,10}$/.test(data.whatsapp)){setStatus('Confira o WhatsApp com DDD.','erro');status.focus();return}
+ if(data.retorno&&data.retorno<=data.ida){setStatus('O retorno precisa ser posterior à ida.','erro');status.focus();return}
  const signature=JSON.stringify(data);if(signature!==previous){previous=signature;previousId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2))}
  button.disabled=true;status.textContent='Enviando pedido…';
  try{const response=await fetch('https://tabdtuujeuwplckpzjvm.supabase.co/rest/v1/michelon_cotacoes_recebidas',{method:'POST',headers:{apikey:'sb_publishable_1MhIIpF8npEuPrVFagdi-g_cWvBeTnR','Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({...data,id:previousId}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
   if(!response.ok){const error=await response.json().catch(()=>({}));if(error.code!=='23505')throw Error('Falha no envio')}
-  form.hidden=true;form.style.display='none';status.textContent='Pedido recebido. A Michelon vai responder pelo WhatsApp.';
- }catch{status.textContent='O envio não foi confirmado. Confira a conexão e os dados e tente novamente.'}finally{button.disabled=false;status.focus()}
+  form.hidden=true;form.style.display='none';setStatus('Pedido recebido. A Michelon vai responder pelo WhatsApp.','ok');
+ }catch{setStatus('O envio não foi confirmado. Confira a conexão e os dados e tente novamente.','erro')}finally{button.disabled=false;status.focus()}
 });
 </script>
 </html>
