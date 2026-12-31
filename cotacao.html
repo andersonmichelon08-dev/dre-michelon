@@ -25,6 +25,24 @@ main>p{color:#526176;line-height:1.45}
 input,select,textarea{min-height:47px;background:#fff}
 label{font-weight:600}
 label input,label select,label textarea{font-weight:400}
+#verDisponibilidade{min-height:50px;border-radius:10px;background:#fff;color:#102440;border:2px solid #b38b3e;font-size:16px}
+#publicCalendar{border:1px solid #d8c493;border-radius:12px;padding:12px;background:#fffdf6}
+#publicCalendar[hidden]{display:none}
+#publicCalendar header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#publicCalendar header button{width:auto;min-width:44px;min-height:44px;padding:6px 14px;background:#102440;color:#fff}
+#publicCalendar header button:disabled{opacity:.4}
+#calendarMonth{text-transform:capitalize;font-size:17px}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:13px;color:#526176}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center;margin-top:6px}
+.calendar-grid span{font-weight:700;color:#718096;font-size:13px;padding:4px 0}
+.calendar-grid button{min-height:44px;padding:4px 2px;border:0;border-radius:8px;font-weight:700}
+.calendar-grid button.free{background:#1d7a4f;color:#eafff3}
+.calendar-grid button.partial{background:#e8862e;color:#fff7ec}
+.calendar-grid button.busy{background:#b3261e;color:#fff1f0}
+.calendar-grid button.past{background:#e8ecf1;color:#8a97a8}
+.calendar-grid button:disabled{opacity:1;cursor:default}
+.calendar-grid button.selected{outline:3px solid #102440;outline-offset:1px}
+#calendarStatus{margin:10px 0 0;color:#526176;font-size:13.5px;line-height:1.45}
 </style>
 <main>
 <p class="brand"><span class="brand-mark" aria-hidden="true">M</span> Michelon Viagens Executivas · Limeira, SP</p>
@@ -54,14 +72,23 @@ label input,label select,label textarea{font-weight:400}
  <div class="field-wrap"><input name="destino" id="destino" autocomplete="off" placeholder="Digite qualquer endereço ou cidade" minlength="3" maxlength="250" required><div class="suggestions" id="sug-destino" role="listbox"></div></div>
  <span class="hint">Pode digitar qualquer destino. Enquanto você escreve, aparecem sugestões para escolher a referência correta.</span>
 </label>
-<label>Data e hora da ida <input name="ida" type="datetime-local" required></label>
+<button type="button" id="verDisponibilidade" aria-expanded="false" aria-controls="publicCalendar">📅 Ver disponibilidade de data e horário</button>
+<section id="publicCalendar" aria-label="Calendário de disponibilidade" hidden>
+<header><button id="calendarPrev" type="button" aria-label="Mês anterior">‹</button><strong id="calendarMonth" aria-live="polite"></strong><button id="calendarNext" type="button" aria-label="Próximo mês">›</button></header>
+<div class="calendar-legend"><span>🟢 Disponível</span><span>🟠 Com reserva em parte do dia</span><span>🔴 Dia todo reservado/indisponível</span></div>
+<div class="calendar-grid" aria-hidden="true"><span>D</span><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>S</span></div>
+<div id="calendarDays" class="calendar-grid"></div>
+<p id="calendarStatus" role="status" aria-live="polite"></p>
+</section>
+<label>Data e hora da ida <input name="ida" id="ida" type="datetime-local" required></label>
 <label>Data e hora do retorno, se houver <input name="retorno" type="datetime-local"></label>
 <label>Passageiros <input name="passageiros" type="number" min="1" max="4" value="1" required></label>
 <label>Observações <textarea name="observacoes" rows="2" maxlength="500"></textarea></label>
+<p id="disponibilidadeStatus" class="hint" role="status" aria-live="polite">Escolha data e horário para consultar a disponibilidade.</p>
 <button id="enviar">Enviar pedido</button>
 </form>
 <p id="mensagem" role="status" aria-live="polite" tabindex="-1"></p>
-<p class="privacy">Sua localização é usada só para preencher o campo de origem. Você pode conferir e ajustar o endereço antes de enviar. · Formulário atualizado em 30/12/2026.</p>
+<p class="privacy">Sua localização é usada só para preencher o campo de origem. Você pode conferir e ajustar o endereço antes de enviar. · Formulário atualizado em 31/12/2026, com calendário de disponibilidade.</p>
 </main>
 <script>
 const form=document.getElementById('pedido');
@@ -161,6 +188,13 @@ form.addEventListener('submit',async event=>{
  const phone=data.whatsapp.replace(/\D/g,'');data.whatsapp=phone.length<=11?'55'+phone:phone;data.retorno=data.retorno||null;data.passageiros=Number(data.passageiros);
  if(!/^55[1-9][0-9]{9,10}$/.test(data.whatsapp)){setStatus('Confira o WhatsApp com DDD.','erro');status.focus();return}
  if(data.retorno&&data.retorno<=data.ida){setStatus('O retorno precisa ser posterior à ida.','erro');status.focus();return}
+ if(typeof window.michelonCheckAvailability==='function'){
+  button.disabled=true;
+  let livre=false;
+  try{livre=await window.michelonCheckAvailability()}catch(e){livre=false}
+  button.disabled=false;
+  if(!livre){setStatus(document.getElementById('disponibilidadeStatus').textContent||'Horário indisponível. Escolha outro horário ou data.','erro');status.focus();return}
+ }
  const signature=JSON.stringify(data);if(signature!==previous){previous=signature;previousId=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+'-'+Math.random().toString(16).slice(2))}
  button.disabled=true;status.textContent='Enviando pedido…';
  try{const response=await fetch('https://tabdtuujeuwplckpzjvm.supabase.co/rest/v1/michelon_cotacoes_recebidas',{method:'POST',headers:{apikey:'sb_publishable_1MhIIpF8npEuPrVFagdi-g_cWvBeTnR','Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({...data,id:previousId}),signal:AbortSignal.timeout?AbortSignal.timeout(15000):undefined});
@@ -168,5 +202,119 @@ form.addEventListener('submit',async event=>{
   form.hidden=true;form.style.display='none';setStatus('Pedido recebido. A Michelon vai responder pelo WhatsApp.','ok');
  }catch{setStatus('O envio não foi confirmado. Confira a conexão e os dados e tente novamente.','erro')}finally{button.disabled=false;status.focus()}
 });
+</script>
+<script>
+(function(){
+'use strict';
+const PROJECT='https://tabdtuujeuwplckpzjvm.supabase.co';
+const KEY='sb_publishable_1MhIIpF8npEuPrVFagdi-g_cWvBeTnR';
+const toggle=document.getElementById('verDisponibilidade');
+const panel=document.getElementById('publicCalendar');
+const grid=document.getElementById('calendarDays');
+const previous=document.getElementById('calendarPrev');
+const next=document.getElementById('calendarNext');
+const status=document.getElementById('calendarStatus');
+const ida=document.getElementById('ida');
+const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const month=new Date(today.slice(0,7)+'-01T00:00:00Z');
+let request=0,loaded=false;
+const instant=(day,time)=>day+'T'+time+':00-03:00';
+const dayEnd=day=>new Date(Date.parse(day+'T00:00:00-03:00')+86400000).toISOString();
+async function fetchRows(path,signal){
+ const response=await fetch(PROJECT+'/rest/v1/'+path,{headers:{apikey:KEY},signal,cache:'no-store'});
+ if(!response.ok)throw Error('Agenda indisponível');
+ const rows=await response.json();
+ if(!Array.isArray(rows))throw Error('Resposta inválida');
+ return rows;
+}
+async function slots(from,to){
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12000);
+ const dayOf=value=>new Date(Date.parse(value)-10800000).toISOString().slice(0,10);
+ try{
+  const [busy,closed]=await Promise.all([
+   fetchRows('michelon_busy_slots?select=start_at,end_at&start_at=lt.'+encodeURIComponent(to)+'&end_at=gt.'+encodeURIComponent(from)+'&order=start_at.asc&limit=500',abort.signal),
+   fetchRows('michelon_closed_days?select=day&day=gte.'+dayOf(from)+'&day=lte.'+dayOf(to)+'&limit=500',abort.signal)
+  ]);
+  return busy.concat(closed.map(({day})=>({start_at:instant(day,'00:00'),end_at:dayEnd(day),closedDay:day})));
+ }finally{clearTimeout(timer)}
+}
+async function renderCalendar(){
+ const current=++request,first=month.toISOString().slice(0,10);
+ const following=new Date(month);following.setUTCMonth(following.getUTCMonth()+1);
+ const after=following.toISOString().slice(0,10);
+ document.getElementById('calendarMonth').textContent=month.toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'});
+ previous.disabled=first.slice(0,7)<=today.slice(0,7);
+ grid.replaceChildren();
+ status.textContent='Consultando a agenda…';
+ try{
+  const busy=await slots(instant(first,'00:00'),instant(after,'00:00'));
+  if(current!==request)return;
+  if(busy.length>=500||busy.some(x=>!Number.isFinite(Date.parse(x.start_at))||!Number.isFinite(Date.parse(x.end_at))||Date.parse(x.end_at)<=Date.parse(x.start_at)))throw Error('Agenda inválida');
+  status.textContent='Toque em um dia verde ou laranja para preencher a data da ida. Depois ajuste o horário.';
+  for(let i=0;i<month.getUTCDay();i++)grid.append(document.createElement('span'));
+  for(let date=new Date(month);date<following;date.setUTCDate(date.getUTCDate()+1)){
+   const day=date.toISOString().slice(0,10),button=document.createElement('button');
+   const start=Date.parse(instant(day,'00:00')),end=Date.parse(dayEnd(day));
+   const overlapping=busy.filter(x=>Date.parse(x.start_at)<end&&Date.parse(x.end_at)>start);
+   const closed=overlapping.some(x=>x.closedDay===day);
+   const full=closed||overlapping.some(x=>Date.parse(x.start_at)<=start&&Date.parse(x.end_at)>=end);
+   const partial=!full&&overlapping.length>0;
+   button.type='button';button.textContent=date.getUTCDate();
+   button.disabled=day<today||full;
+   button.className=day<today?'past':full?'busy':partial?'partial':'free';
+   if(ida.value.slice(0,10)===day)button.classList.add('selected');
+   button.setAttribute('aria-label',date.toLocaleDateString('pt-BR',{timeZone:'UTC'})+' · '+(day<today?'data passada':full?'dia todo reservado ou indisponível':partial?'com reserva em parte do dia':'disponível'));
+   button.addEventListener('click',()=>{
+    const time=ida.value.slice(11,16)||'08:00';
+    ida.value=day+'T'+time;
+    grid.querySelectorAll('.selected').forEach(el=>el.classList.remove('selected'));
+    button.classList.add('selected');
+    status.textContent='Data da ida preenchida: '+day.split('-').reverse().join('/')+'. Confira o horário abaixo.';
+    ida.dispatchEvent(new Event('change',{bubbles:true}));
+    ida.focus();
+   });
+   grid.append(button);
+  }
+ }catch(e){
+  if(current===request)status.textContent='Não foi possível consultar a agenda agora. Você pode escolher a data e o horário manualmente abaixo.';
+ }
+}
+const availabilityStatus=document.getElementById('disponibilidadeStatus');
+const retorno=document.querySelector('[name="retorno"]');
+let checkSequence=0;
+async function checkAvailability(){
+ const current=++checkSequence;
+ const start=ida.value?ida.value+':00-03:00':null;
+ if(!start){availabilityStatus.textContent='Escolha data e horário para consultar a disponibilidade.';return false}
+ const ret=retorno.value?retorno.value+':00-03:00':null;
+ if(ret&&Date.parse(ret)<=Date.parse(start)){availabilityStatus.textContent='O retorno precisa ser posterior à ida.';return false}
+ availabilityStatus.textContent='Consultando disponibilidade…';
+ try{
+  const to=new Date(Date.parse(ret||start)+1).toISOString();
+  const busy=await slots(start,to);
+  if(current!==checkSequence)return false;
+  if(busy.length>=500||busy.some(x=>!Number.isFinite(Date.parse(x.start_at))||!Number.isFinite(Date.parse(x.end_at))||Date.parse(x.end_at)<=Date.parse(x.start_at)))throw Error('Agenda inválida');
+  const occupied=busy.some(x=>Date.parse(x.start_at)<Date.parse(to)&&Date.parse(x.end_at)>Date.parse(start));
+  if(occupied){availabilityStatus.textContent='🔴 Horário indisponível: já existe reserva ou bloqueio nesse período. Escolha outro horário ou data.';return false}
+  availabilityStatus.textContent='🟢 Horário livre para solicitar cotação. A solicitação não confirma a reserva.';
+  return true;
+ }catch(e){
+  if(current===checkSequence)availabilityStatus.textContent='Não foi possível consultar a agenda. Confira sua conexão e tente novamente.';
+  return false;
+ }
+}
+window.michelonCheckAvailability=checkAvailability;
+ida.addEventListener('change',checkAvailability);
+retorno.addEventListener('change',checkAvailability);
+toggle.addEventListener('click',()=>{
+ const open=panel.hidden;
+ panel.hidden=!open;
+ toggle.setAttribute('aria-expanded',String(open));
+ toggle.textContent=open?'📅 Ocultar disponibilidade de data e horário':'📅 Ver disponibilidade de data e horário';
+ if(open&&!loaded){loaded=true;renderCalendar()}
+});
+previous.addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()-1);renderCalendar()});
+next.addEventListener('click',()=>{month.setUTCMonth(month.getUTCMonth()+1);renderCalendar()});
+})();
 </script>
 </html>
